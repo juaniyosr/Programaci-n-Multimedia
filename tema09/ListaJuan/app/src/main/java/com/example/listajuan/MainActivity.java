@@ -117,6 +117,7 @@ public class MainActivity extends AppCompatActivity {
                 JSONObject objeto = array.getJSONObject(i);
 
                 videojuegos.add(new Videojuego(
+                        objeto.getInt("id"),
                         objeto.getString("titulo"),
                         objeto.getString("plataforma"),
                         objeto.getString("imagen")

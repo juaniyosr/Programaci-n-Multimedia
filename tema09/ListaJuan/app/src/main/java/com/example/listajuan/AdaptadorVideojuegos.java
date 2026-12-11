@@ -5,7 +5,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -13,6 +12,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 
 import java.util.ArrayList;
+
+import android.content.Intent;
+
 
 public class AdaptadorVideojuegos
         extends RecyclerView.Adapter<AdaptadorVideojuegos.ViewHolder> {
@@ -55,11 +57,17 @@ public class AdaptadorVideojuegos
                 .load(videojuego.getImagen())
                 .into(holder.ivImagen);
 
-        // Al tocar la fila, un Toast con su título
-        holder.itemView.setOnClickListener(v ->
-                Toast.makeText(v.getContext(),
-                        videojuego.getTitulo(),
-                        Toast.LENGTH_SHORT).show());
+        // Al tocar la fila, abrimos el detalle
+        holder.itemView.setOnClickListener(v -> {
+
+            Intent intent = new Intent(
+                    v.getContext(), DetalleActivity.class);
+
+            intent.putExtra(
+                    DetalleActivity.EXTRA_ID, videojuego.getId());
+
+            v.getContext().startActivity(intent);
+        });
     }
 
     @Override
