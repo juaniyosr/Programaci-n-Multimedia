@@ -23,6 +23,8 @@ import com.google.android.material.appbar.MaterialToolbar;
 
 import org.json.JSONException;
 
+import android.view.View;
+
 public class DetalleActivity extends AppCompatActivity {
 
     public static final String EXTRA_ID = "id";
@@ -31,6 +33,7 @@ public class DetalleActivity extends AppCompatActivity {
     private TextView tvTituloDetalle;
     private TextView tvPlataformaDetalle;
     private RequestQueue cola;
+    private TextView tvError;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +66,7 @@ public class DetalleActivity extends AppCompatActivity {
         ivDetalle = findViewById(R.id.ivDetalle);
         tvTituloDetalle = findViewById(R.id.tvTituloDetalle);
         tvPlataformaDetalle = findViewById(R.id.tvPlataformaDetalle);
+        tvError = findViewById(R.id.tvError);
 
         // Recogemos el ID recibido
         int id = getIntent().getIntExtra(EXTRA_ID, -1);
@@ -117,11 +121,17 @@ public class DetalleActivity extends AppCompatActivity {
                     }
                 },
                 error -> {
-                    Log.e("DetalleActivity", "Error de conexión", error);
+                    Log.e("DetalleActivity", "Error en la petición", error);
 
-                    Toast.makeText(this,
-                            "No se ha podido conectar con el servidor",
-                            Toast.LENGTH_LONG).show();
+                    if (error.networkResponse != null
+                            && error.networkResponse.statusCode == 404) {
+
+                        mostrarError("Este videojuego ya no está en el servidor");
+
+                    } else {
+
+                        mostrarError("No se ha podido conectar con el servidor");
+                    }
                 }
         );
 
@@ -129,6 +139,15 @@ public class DetalleActivity extends AppCompatActivity {
         cola.add(peticion);
     }
 
+    private void mostrarError(String mensaje) {
+
+        ivDetalle.setVisibility(View.GONE);
+        tvTituloDetalle.setVisibility(View.GONE);
+        tvPlataformaDetalle.setVisibility(View.GONE);
+
+        tvError.setText(mensaje);
+        tvError.setVisibility(View.VISIBLE);
+    }
     @Override
     public boolean onSupportNavigateUp() {
         finish();
