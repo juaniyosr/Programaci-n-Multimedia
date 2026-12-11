@@ -25,6 +25,9 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 
+import android.view.View;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String URL_LISTAR =
@@ -33,6 +36,7 @@ public class MainActivity extends AppCompatActivity {
     private RequestQueue cola;
     private ArrayList<Videojuego> videojuegos;
     private AdaptadorVideojuegos adaptador;
+    private CircularProgressIndicator progreso;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,10 +69,10 @@ public class MainActivity extends AppCompatActivity {
         adaptador = new AdaptadorVideojuegos(videojuegos);
         rvLista.setAdapter(adaptador);
 
-        // Creamos la cola de peticiones
+        progreso = findViewById(R.id.progreso);
+
         cola = Volley.newRequestQueue(this);
 
-        // Pedimos los videojuegos al servidor
         cargarVideojuegos();
     }
 
@@ -79,9 +83,15 @@ public class MainActivity extends AppCompatActivity {
                 URL_LISTAR,
                 null,
                 respuesta -> {
+
+                    progreso.setVisibility(View.GONE);
+
                     rellenarLista(respuesta);
                 },
                 error -> {
+
+                    progreso.setVisibility(View.GONE);
+
                     Log.e("MainActivity", "Error de conexión", error);
 
                     Toast.makeText(this,
@@ -89,6 +99,10 @@ public class MainActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 }
         );
+
+        peticion.setShouldCache(false);
+
+        progreso.setVisibility(View.VISIBLE);
 
         cola.add(peticion);
     }
