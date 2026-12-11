@@ -1,3 +1,4 @@
+
 package com.example.listajuan;
 
 import android.os.Bundle;
@@ -13,65 +14,109 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.android.volley.Request;
+import com.android.volley.RequestQueue;
+import com.android.volley.toolbox.JsonArrayRequest;
+import com.android.volley.toolbox.Volley;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
+
+    private static final String URL_LISTAR =
+            "http://10.0.2.2/api/listar.php";
+
+    private RequestQueue cola;
+    private ArrayList<Videojuego> videojuegos;
+    private AdaptadorVideojuegos adaptador;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
 
-        // 1. Los datos: se leen de res/raw/datos.json
-        ArrayList<Videojuego> videojuegos = new ArrayList<>();
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.main), (v, insets) -> {
+                    Insets systemBars = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars());
+
+                    v.setPadding(systemBars.left, systemBars.top,
+                            systemBars.right, systemBars.bottom);
+
+                    return insets;
+                });
+
+        // Creamos la lista de videojuegos
+        videojuegos = new ArrayList<>();
+
+        // Configuramos el RecyclerView
+        RecyclerView rvLista = findViewById(R.id.rvLista);
+        rvLista.setLayoutManager(new LinearLayoutManager(this));
+
+        rvLista.addItemDecoration(
+                new DividerItemDecoration(
+                        this, DividerItemDecoration.VERTICAL));
+
+        adaptador = new AdaptadorVideojuegos(videojuegos);
+        rvLista.setAdapter(adaptador);
+
+        // Creamos la cola de peticiones
+        cola = Volley.newRequestQueue(this);
+
+        // Pedimos los videojuegos al servidor
+        cargarVideojuegos();
+    }
+
+    private void cargarVideojuegos() {
+
+        JsonArrayRequest peticion = new JsonArrayRequest(
+                Request.Method.GET,
+                URL_LISTAR,
+                null,
+                respuesta -> {
+                    rellenarLista(respuesta);
+                },
+                error -> {
+                    Log.e("MainActivity", "Error de conexión", error);
+
+                    Toast.makeText(this,
+                            "No se ha podido conectar con el servidor",
+                            Toast.LENGTH_LONG).show();
+                }
+        );
+
+        cola.add(peticion);
+    }
+
+    private void rellenarLista(JSONArray array) {
+
+        videojuegos.clear();
+
         try {
-            JSONArray array = new JSONArray(leerRaw(R.raw.datos));
             for (int i = 0; i < array.length(); i++) {
+
                 JSONObject objeto = array.getJSONObject(i);
+
                 videojuegos.add(new Videojuego(
                         objeto.getString("titulo"),
                         objeto.getString("plataforma"),
-                        objeto.getString("imagen")));
+                        objeto.getString("imagen")
+                ));
             }
-        } catch (IOException | JSONException e) {
-            Log.e("MainActivity", "No se ha podido leer datos.json", e);
-            Toast.makeText(this, "No se han podido leer los datos", Toast.LENGTH_LONG).show();
+
+        } catch (JSONException e) {
+            Log.e("MainActivity", "Error al leer el JSON", e);
+
+            Toast.makeText(this,
+                    "No se han podido leer los datos",
+                    Toast.LENGTH_LONG).show();
         }
 
-        // 2. La lista: cómo se colocan las filas y quién las pinta
-        RecyclerView rvLista = findViewById(R.id.rvLista);
-        rvLista.setLayoutManager(new LinearLayoutManager(this));
-        rvLista.addItemDecoration(
-                new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-        rvLista.setAdapter(new AdaptadorVideojuegos(videojuegos));
-    }
-
-    // Lee un archivo de res/raw y lo devuelve como texto
-    private String leerRaw(int idRecurso) throws IOException {
-        try (InputStream entrada = getResources().openRawResource(idRecurso);
-             BufferedReader lector = new BufferedReader(
-                     new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
-            StringBuilder texto = new StringBuilder();
-            String linea;
-            while ((linea = lector.readLine()) != null) {
-                texto.append(linea).append('\n');
-            }
-            return texto.toString();
-        }
+        adaptador.notifyDataSetChanged();
     }
 }
